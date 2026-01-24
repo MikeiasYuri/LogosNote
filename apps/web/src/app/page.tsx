@@ -168,35 +168,68 @@ export default function Home() {
     [notes]
   );
 
-  // Voice recording
+  // Voice recording with Web Speech API
   const startRecording = useCallback(async () => {
+    // Check for browser support
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const SpeechRecognitionAPI = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+
+    if (!SpeechRecognitionAPI) {
+      alert(settings?.locale === "zh" ? "您的浏览器不支持语音识别" : "Speech recognition not supported");
+      return;
+    }
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = mediaRecorder;
-      audioChunksRef.current = [];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const recognition = new SpeechRecognitionAPI() as any;
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = settings?.locale === "zh" ? "zh-CN" : "en-US";
 
-      mediaRecorder.ondataavailable = (e) => {
-        audioChunksRef.current.push(e.data);
+      let finalTranscript = "";
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      recognition.onresult = (event: any) => {
+        let interimTranscript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += transcript;
+          } else {
+            interimTranscript += transcript;
+          }
+        }
+        // Show live preview in input
+        setInputValue(finalTranscript + interimTranscript);
       };
 
-      mediaRecorder.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
-        // Use browser's SpeechRecognition as fallback
-        const text = "[语音笔记] " + new Date().toLocaleTimeString();
-        await createNote(text, "voice");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      recognition.onerror = (event: any) => {
+        console.error("Speech recognition error:", event.error);
+        setIsRecording(false);
       };
 
-      mediaRecorder.start();
+      recognition.onend = async () => {
+        setIsRecording(false);
+        if (finalTranscript.trim()) {
+          await createNote(finalTranscript.trim(), "voice");
+          setInputValue("");
+        }
+      };
+
+      mediaRecorderRef.current = recognition;
+      recognition.start();
       setIsRecording(true);
     } catch (error) {
       console.error("Failed to start recording:", error);
+      alert(settings?.locale === "zh" ? "无法启动语音识别" : "Failed to start speech recognition");
     }
-  }, [createNote]);
+  }, [createNote, settings?.locale]);
 
   const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current) {
-      mediaRecorderRef.current.stop();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (mediaRecorderRef.current as any).stop();
       setIsRecording(false);
     }
   }, []);
