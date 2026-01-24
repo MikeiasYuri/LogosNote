@@ -207,6 +207,31 @@ export default function Home() {
       recognition.onerror = (event: any) => {
         console.error("Speech recognition error:", event.error);
         setIsRecording(false);
+
+        // Provide helpful error messages
+        const errorMessages: Record<string, { zh: string; en: string }> = {
+          network: {
+            zh: "网络错误：语音识别需要网络连接。请检查网络后重试。",
+            en: "Network error: Speech recognition requires internet connection.",
+          },
+          "not-allowed": {
+            zh: "请允许麦克风权限后重试",
+            en: "Please allow microphone permission and try again",
+          },
+          "no-speech": {
+            zh: "没有检测到语音，请再试一次",
+            en: "No speech detected, please try again",
+          },
+          aborted: {
+            zh: "语音识别已取消",
+            en: "Speech recognition was aborted",
+          },
+        };
+
+        const msg = errorMessages[event.error];
+        if (msg) {
+          alert(settings?.locale === "zh" ? msg.zh : msg.en);
+        }
       };
 
       recognition.onend = async () => {
