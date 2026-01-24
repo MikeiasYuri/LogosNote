@@ -84,6 +84,18 @@ ollama serve
 ollama pull qwen2.5:3b
 ```
 
+### 📱 手机局域网访问 (PWA)
+
+1. 确保手机和电脑在同一 WiFi
+2. 查看电脑 IP (如 `192.168.1.x`)
+3. 运行服务：
+   ```bash
+   npm run build
+   npm run start:lan
+   ```
+4. 手机访问 `http://电脑IP:3000`
+5. iOS Safari: 点击分享 -> "添加到主屏幕"
+
 ### 构建桌面应用
 
 ```bash
