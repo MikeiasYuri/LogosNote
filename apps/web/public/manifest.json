@@ -1,0 +1,51 @@
+{
+    "name": "LogosNote",
+    "short_name": "LogosNote",
+    "description": "你的 AI 外脑，随手记，自动整理",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#ffffff",
+    "theme_color": "#000000",
+    "orientation": "portrait-primary",
+    "scope": "/",
+    "lang": "zh-CN",
+    "icons": [
+        {
+            "src": "/icons/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/icons/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ],
+    "screenshots": [
+        {
+            "src": "/screenshots/timeline.png",
+            "sizes": "1080x1920",
+            "type": "image/png",
+            "form_factor": "narrow"
+        }
+    ],
+    "categories": [
+        "productivity",
+        "utilities"
+    ],
+    "shortcuts": [
+        {
+            "name": "新建笔记",
+            "short_name": "新建",
+            "url": "/?action=new",
+            "icons": [
+                {
+                    "src": "/icons/new-note.png",
+                    "sizes": "96x96"
+                }
+            ]
+        }
+    ]
+}
