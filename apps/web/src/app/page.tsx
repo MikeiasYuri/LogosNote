@@ -168,93 +168,51 @@ export default function Home() {
     [notes]
   );
 
-  // Voice recording with Web Speech API
+  // Voice recording - offline mode with audio saving
   const startRecording = useCallback(async () => {
-    // Check for browser support
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const SpeechRecognitionAPI = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-
-    if (!SpeechRecognitionAPI) {
-      alert(settings?.locale === "zh" ? "您的浏览器不支持语音识别" : "Speech recognition not supported");
-      return;
-    }
-
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const recognition = new SpeechRecognitionAPI() as any;
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      recognition.lang = settings?.locale === "zh" ? "zh-CN" : "en-US";
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+      mediaRecorderRef.current = mediaRecorder;
+      audioChunksRef.current = [];
 
-      let finalTranscript = "";
-
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      recognition.onresult = (event: any) => {
-        let interimTranscript = "";
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const transcript = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            finalTranscript += transcript;
-          } else {
-            interimTranscript += transcript;
-          }
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) {
+          audioChunksRef.current.push(e.data);
         }
-        // Show live preview in input
-        setInputValue(finalTranscript + interimTranscript);
       };
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      recognition.onerror = (event: any) => {
-        console.error("Speech recognition error:", event.error);
-        setIsRecording(false);
+      mediaRecorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
 
-        // Provide helpful error messages
-        const errorMessages: Record<string, { zh: string; en: string }> = {
-          network: {
-            zh: "网络错误：语音识别需要网络连接。请检查网络后重试。",
-            en: "Network error: Speech recognition requires internet connection.",
-          },
-          "not-allowed": {
-            zh: "请允许麦克风权限后重试",
-            en: "Please allow microphone permission and try again",
-          },
-          "no-speech": {
-            zh: "没有检测到语音，请再试一次",
-            en: "No speech detected, please try again",
-          },
-          aborted: {
-            zh: "语音识别已取消",
-            en: "Speech recognition was aborted",
-          },
+        // Create audio blob and convert to base64
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const audioUrl = reader.result as string;
+          const timestamp = new Date().toLocaleTimeString(
+            settings?.locale === "zh" ? "zh-CN" : "en-US",
+            { hour: "2-digit", minute: "2-digit" }
+          );
+          const content = settings?.locale === "zh"
+            ? `🎤 语音备忘录 (${timestamp})`
+            : `🎤 Voice memo (${timestamp})`;
+          await createNote(content, "voice", audioUrl);
         };
-
-        const msg = errorMessages[event.error];
-        if (msg) {
-          alert(settings?.locale === "zh" ? msg.zh : msg.en);
-        }
+        reader.readAsDataURL(audioBlob);
       };
 
-      recognition.onend = async () => {
-        setIsRecording(false);
-        if (finalTranscript.trim()) {
-          await createNote(finalTranscript.trim(), "voice");
-          setInputValue("");
-        }
-      };
-
-      mediaRecorderRef.current = recognition;
-      recognition.start();
+      mediaRecorder.start();
       setIsRecording(true);
     } catch (error) {
       console.error("Failed to start recording:", error);
-      alert(settings?.locale === "zh" ? "无法启动语音识别" : "Failed to start speech recognition");
+      alert(settings?.locale === "zh" ? "请允许麦克风权限" : "Please allow microphone permission");
     }
   }, [createNote, settings?.locale]);
 
   const stopRecording = useCallback(() => {
-    if (mediaRecorderRef.current) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (mediaRecorderRef.current as any).stop();
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
+      mediaRecorderRef.current.stop();
       setIsRecording(false);
     }
   }, []);
@@ -605,6 +563,13 @@ function NoteCard({
           src={note.imageUrl}
           alt="Note image"
           className="mb-3 max-h-48 rounded-lg object-cover"
+        />
+      )}
+      {note.type === "voice" && note.imageUrl && (
+        <audio
+          src={note.imageUrl}
+          controls
+          className="mb-3 w-full"
         />
       )}
       {note.title && <h3 className="mb-2 font-medium leading-snug">{note.title}</h3>}
