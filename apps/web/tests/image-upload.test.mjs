@@ -1,20 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { readImageDataUrl } from "./image-upload.ts";
+import { readImageDataUrl } from "../src/lib/image-upload.ts";
 
 class MockFileReader {
-  result: string | ArrayBuffer | null = null;
-  error: DOMException | null = null;
-  onload: ((ev: ProgressEvent<FileReader>) => void) | null = null;
-  onerror: ((ev: ProgressEvent<FileReader>) => void) | null = null;
-  onabort: ((ev: ProgressEvent<FileReader>) => void) | null = null;
-  private readonly behavior: (reader: MockFileReader) => void;
+  result = null;
+  error = null;
+  onload = null;
+  onerror = null;
+  onabort = null;
 
-  constructor(behavior: (reader: MockFileReader) => void) {
+  constructor(behavior) {
     this.behavior = behavior;
   }
 
-  readAsDataURL(_blob: Blob) {
+  readAsDataURL(_blob) {
     queueMicrotask(() => this.behavior(this));
   }
 }
@@ -28,8 +27,8 @@ describe("readImageDataUrl", () => {
       () =>
         new MockFileReader((reader) => {
           reader.result = "data:image/png;base64,ZmFrZQ==";
-          reader.onload?.({} as ProgressEvent<FileReader>);
-        }) as unknown as FileReader,
+          reader.onload?.({});
+        }),
     );
 
     assert.deepEqual(data, {
@@ -44,9 +43,9 @@ describe("readImageDataUrl", () => {
         blob,
         () =>
           new MockFileReader((reader) => {
-            reader.error = new Error("Read failed") as unknown as DOMException;
-            reader.onerror?.({} as ProgressEvent<FileReader>);
-          }) as unknown as FileReader,
+            reader.error = new Error("Read failed");
+            reader.onerror?.({});
+          }),
       ),
       /Read failed/,
     );
@@ -58,10 +57,10 @@ describe("readImageDataUrl", () => {
         blob,
         () =>
           new MockFileReader((reader) => {
-            reader.onabort?.({} as ProgressEvent<FileReader>);
-          }) as unknown as FileReader,
+            reader.onabort?.({});
+          }),
       ),
-      (err: unknown) => err instanceof Error && err.name === "AbortError",
+      (err) => err instanceof Error && err.name === "AbortError",
     );
   });
 
@@ -72,8 +71,8 @@ describe("readImageDataUrl", () => {
         () =>
           new MockFileReader((reader) => {
             reader.result = "not-a-data-url";
-            reader.onload?.({} as ProgressEvent<FileReader>);
-          }) as unknown as FileReader,
+            reader.onload?.({});
+          }),
       ),
       /Invalid image data/,
     );
