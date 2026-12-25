@@ -79,6 +79,11 @@ export function saveClusters(clusters: Cluster[]): void {
     localStorage.setItem(CLUSTERS_KEY, JSON.stringify(clusters));
 }
 
+export function groupsForNotes(notes: Note[]): Cluster[] {
+    if (notes.length < 3) return [];
+    return clusterNotes(notes, Math.min(5, Math.ceil(notes.length / 3)));
+}
+
 // Simple embedding using character codes (fallback when AI not available)
 export function simpleEmbedding(text: string): number[] {
     const vector = new Array(64).fill(0);

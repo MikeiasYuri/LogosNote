@@ -5,15 +5,13 @@ import { loadSettings, saveSettings, generateTitle, checkAIStatus, type Settings
 import { getTranslations, type Translations, type Locale } from "@/lib/i18n";
 import {
   type Note,
-  type Cluster,
   loadNotes,
   addNote,
   deleteNote,
   updateNoteTitle,
-  loadClusters,
   saveClusters,
   simpleEmbedding,
-  clusterNotes,
+  groupsForNotes,
   cosineSimilarity,
 } from "@/lib/notes";
 import { generateEmbedding, askMyBrain, describeImage } from "@/lib/ai";
@@ -52,7 +50,7 @@ function formatRelativeTime(dateStr: string, t: Translations): string {
 
 export default function Home() {
   const [notes, setNotes] = useState<Note[]>([]);
-  const [clusters, setClusters] = useState<Cluster[]>([]);
+  const clusters = useMemo(() => groupsForNotes(notes), [notes]);
   const [inputValue, setInputValue] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [aiStatus, setAiStatus] = useState<"checking" | "online" | "offline">("checking");
@@ -78,18 +76,14 @@ export default function Home() {
     const s = loadSettings();
     setSettings(s);
     setNotes(loadNotes());
-    setClusters(loadClusters());
     checkAIStatus(s).then((ok) => setAiStatus(ok ? "online" : "offline"));
   }, []);
 
-  // Update clusters when notes change
+  // Skip the initial empty render until settings and notes have loaded together.
+  const loaded = settings !== null;
   useEffect(() => {
-    if (notes.length >= 3) {
-      const newClusters = clusterNotes(notes, Math.min(5, Math.ceil(notes.length / 3)));
-      setClusters(newClusters);
-      saveClusters(newClusters);
-    }
-  }, [notes]);
+    if (loaded) saveClusters(clusters);
+  }, [loaded, clusters]);
 
   useEffect(() => {
     if (settings) {
